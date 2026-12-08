@@ -110,3 +110,60 @@ Salesforce's Help article **"Agentforce Security and the Shared Responsibility M
 The rest of this post is about the right-hand column.
 
 ---
+
+## 5. Identity: Who the Agent Runs As
+
+Everything an agent touches is bounded by the identity it runs as.
+
+| Agent type | Runs as | Implication |
+|---|---|---|
+| **Employee agent** | The logged-in user | Inherits that user's permissions; a powerful user means a powerful agent |
+| **Customer-facing (service) agent** | A dedicated agent user created with minimal access | Every permission it has was granted deliberately |
+
+Design principles:
+
+- **One narrow permission set per agent**, built for that agent's job list and nothing else.
+- **Watch for silent widening.** Role hierarchy, org-wide defaults, and sharing rules can grant more access than the permission set suggests.
+- **Verification is not authorization.** Confirming a customer's identity does not limit what the agent can read. Each lookup must still be scoped to the verified customer.
+- **System context bypasses the running user.** Actions implemented in Apex or Flow that run in system mode ignore the running user's permissions. Use user-mode or sharing-aware execution unless system context is a deliberate, documented decision.
+
+---
+
+## 6. Scope: Narrow Subagents and Actions
+
+A narrow agent is a safer agent. Each subagent and action is a capability that a manipulated conversation could try to use.
+
+- **Expose only the actions a subagent needs.** An action that is not available cannot be misused.
+- **Prefer specific actions over open-ended ones.** Never give the model a general query or general update capability.
+- **Hide risky actions until conditions are met**, such as successful verification, using deterministic availability conditions rather than instructions.
+- **Filter retrieval by audience.** Customers must never be able to retrieve internal-only content, and filters are more reliable than instructions for this.
+
+---
+
+## 7. Prompt Injection: Contain, Don't Just Detect
+
+Prompt injection hides instructions inside content the agent reads: a lead form, a case description, an email, a web page, a retrieved article. Industry guidance, including OWASP, is clear that there is **no foolproof prevention**. The goal is containment.
+
+### 7.1 What Salesforce Provides
+
+- **Prompt injection detection (Beta):** an org-level setting in Einstein Trust Layer setup that monitors for injection attempts and reports results in Data 360 dashboards.
+- **Trusted URL enforcement:** after the **ForcedLeak** research in 2025, in which hidden instructions in a Web-to-Lead form caused data to be sent to an expired, re-registered allowlisted domain, Salesforce began enforcing Trusted URL allowlists for Agentforce. In February 2026, the broad `*.salesforce.com` wildcard was removed from the default allowlist in favor of specific domains.
+- **Confirmation by default:** in September 2025, Salesforce made confirmation required for all standard Agentforce actions to reduce injection risk.
+
+### 7.2 What You Design
+
+| Control | What it limits |
+|---|---|
+| **Treat all external content as data, not instructions** | Defines trust boundaries before content enters the agent's context |
+| **Least-privilege running user** | The blast radius of a successful injection |
+| **Narrow subagents and actions** | What an injected instruction can ask the agent to do |
+| **Confirmation and approval on consequential actions** | Writes, refunds, and outbound messages triggered by manipulation |
+| **Restricted outbound destinations** | Data exfiltration through links and callouts |
+| **Monitoring** | How quickly an attempt is noticed |
+
+### 7.3 Confirmation Is Not Always Approval
+
+In a customer-facing agent, **the customer is the one confirming**. If the customer is the attacker, or has been manipulated, confirmation adds little protection. Refunds, record changes, and outbound messages in customer-facing agents need a **staff approval step** enforced in automation, not just a confirmation prompt.
+
+---
+
