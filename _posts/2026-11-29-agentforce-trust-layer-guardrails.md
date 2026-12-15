@@ -42,11 +42,11 @@ It helps to separate two questions:
  USER / CONTENT ─► AGENT ─► ACTIONS ─► DATA AND SYSTEMS
                      │
                      ▼
-         ┌───────────────────────┐
-         │  EINSTEIN TRUST LAYER │   protects the model call
-         │  retrieval · toxicity │
-         │  audit · zero retention│
-         └───────────┬───────────┘
+         ┌─────────────────────────┐
+         │  EINSTEIN TRUST LAYER   │   protects the model call
+         │  retrieval · toxicity   │
+         │  audit · zero retention │
+         └───────────┬─────────────┘
                      ▼
                     LLM
 
