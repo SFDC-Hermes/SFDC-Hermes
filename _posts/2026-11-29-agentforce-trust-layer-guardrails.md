@@ -42,11 +42,11 @@ It helps to separate two questions:
  USER / CONTENT ─► AGENT ─► ACTIONS ─► DATA AND SYSTEMS
                      │
                      ▼
-         ┌─────────────────────────┐
-         │  EINSTEIN TRUST LAYER   │   protects the model call
-         │  retrieval · toxicity   │
-         │  audit · zero retention │
-         └───────────┬─────────────┘
+         ┌───────────────────────┐
+         │  EINSTEIN TRUST LAYER │   protects the model call
+         │  retrieval · toxicity │
+         │  audit · zero retention│
+         └───────────┬───────────┘
                      ▼
                     LLM
 
@@ -167,3 +167,86 @@ In a customer-facing agent, **the customer is the one confirming**. If the custo
 
 ---
 
+## 8. Instructions Are Not Controls
+
+Instructions such as "Never reveal internal pricing" or "Do not discuss other customers" are useful for tone and behavior. They are **not security controls**, for a simple reason: they live inside the model's context, which is exactly where injected text arrives.
+
+| Guardrail | Where it lives | Can injected text get past it? |
+|---|---|---|
+| Instructions in the prompt | Inside the model's context | Yes |
+| Action availability conditions | Platform logic | No |
+| Permissions and sharing | Platform security model | No |
+| Approval steps in automation | Outside the model | No |
+| Trusted URL allowlist | Platform configuration | Much harder |
+
+This is the same principle as in the subagent design post: **if a rule must always hold, enforce it deterministically.**
+
+---
+
+## 9. External Tools: Govern MCP Like Any Integration
+
+Agentforce can now connect to external MCP servers, and Salesforce Hosted MCP Servers became generally available in 2026. Each connected tool is a new capability, so govern it like any integration:
+
+- **Allowlist servers and individual tools**, not entire catalogs.
+- **Assign tools to specific agents** rather than making them broadly available.
+- **Choose the identity model deliberately.** A service account acts as one shared identity; per-user authentication carries the requesting person's identity and permissions.
+- **Apply rate and quota limits** to bound the cost and impact of misuse.
+
+---
+
+## 10. Monitoring and Audit
+
+You cannot defend what you cannot see.
+
+- **Turn on what is off by default.** Audit data, session tracing, and injection detection require setup and Data 360.
+- **Use session tracing** to see user input, planner decisions, action calls, and final output when investigating an incident.
+- **Review toxicity and injection signals regularly**, not only after a complaint.
+- **Export audit data** on a schedule if your retention obligations exceed the platform window.
+- **Test adversarially.** Run the agent as a low-privilege user and request records that user should not see; as customer A, ask for customer B's orders; plant instructions in test leads, cases, and emails; and confirm every write triggers confirmation or approval.
+- **Re-test after every release.** A model or platform update is a change to your agent's behavior, even if you changed nothing.
+
+---
+
+## Anti-Patterns
+
+- Answering "Is it safe?" with "It has the Trust Layer."
+- Assuming masking protects agent prompts.
+- Giving customer-facing agents broad permission sets "to be safe."
+- Treating identity verification as data scoping.
+- Running actions in system context without a documented reason.
+- Using instructions as the only barrier for sensitive data or actions.
+- Relying on customer confirmation for refunds or outbound messages.
+- Leaving broad entries in the Trusted URL list.
+- Connecting MCP servers without per-tool allowlisting.
+- Never turning on audit, tracing, or injection detection.
+
+## Security Checklist
+
+- [ ] Each agent has its own narrow permission set; access is reviewed for silent widening.
+- [ ] Customer-facing lookups are scoped to the verified customer.
+- [ ] Actions run with user-aware permissions unless system context is documented.
+- [ ] Subagents expose only the actions they need; risky actions are gated deterministically.
+- [ ] Consequential actions require confirmation, and customer-facing writes require staff approval.
+- [ ] Trusted URLs list specific, owned domains only.
+- [ ] MCP servers and tools are allowlisted and assigned per agent.
+- [ ] Prompt injection detection, audit trail, and session tracing are enabled.
+- [ ] Audit retention and export are defined.
+- [ ] Adversarial tests run before go-live and after every release.
+
+---
+
+## Conclusion
+
+The Einstein Trust Layer makes the model call safe. It does not make the agent safe on its own. Agent security comes from architecture: a narrow identity, deliberate permissions, limited scope, approvals outside the model, controlled outbound paths, and monitoring you actually turn on. Design so that when something goes wrong, and eventually something will, the damage it can cause is small, visible, and recoverable.
+
+In the next post, we turn to **testing**: how to use Testing Center to evaluate agents systematically, including routing accuracy, action selection, and the adversarial cases described here.
+
+---
+
+### References
+
+- Salesforce Developers: [Trust Layer](https://developer.salesforce.com/docs/ai/agentforce/guide/trust.html)
+- Aperion AI: [Agentforce Governance and Security Guide](https://aperion.ai/blog/agentforce-governance-guide/)
+- Jazz Security: [Agentforce Security Controls Before Customer Data](https://jazz.security/dlp-explained/dlp-basics/agentforce-security-controls-before-customer-data/)
+- Salesforce Break: [Salesforce AI Guardrails: An Admin's Guide to Permissions, FLS, and Agentforce](https://salesforcebreak.com/2026/10/08/admin-permissions-agentforce/)
+- Enterprise Dreamin: [Agentforce and EU AI Act Article 50](https://enterprisedreamin.org/articles/agentforce-eu-ai-act-article-50-disclosure-2026/)
